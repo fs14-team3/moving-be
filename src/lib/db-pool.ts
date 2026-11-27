@@ -5,6 +5,7 @@ import { logger } from './logger'
 export const dbPool = new pg.Pool({
   connectionString: env.DATABASE_URL,
   max: 10,
+  connectionTimeoutMillis: 5_000,
 })
 
 dbPool.on('error', (err) => logger.error({ err }, 'DB pool error'))
