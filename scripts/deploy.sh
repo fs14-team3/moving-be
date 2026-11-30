@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs on the EC2 server as the `moving` user, started by the server's SSH deploy gate:
+# Runs on the EC2 server as moving-dev or moving-prod, started by moving-deploy-run:
 #   scripts/deploy.sh <dev|prod> <release dir>
 # Builds the release, applies migrations, then switches `current` and reloads PM2.
 # Migrations are not rolled back if the new release fails its health check.
