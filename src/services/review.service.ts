@@ -189,8 +189,13 @@ export type Review = {
 }
 
 async function generateReviewSummary(reviews: Review[]) {
+  // api key 예외처리
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY가 설정되지 않았습니다.')
+  }
   // AI 리뷰 요약 생성
-  const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  const gemini = new GoogleGenAI({ apiKey })
   const response = await gemini.models.generateContent({
     model: 'gemini-3.5-flash-lite',
     contents: buildReviewSummaryPrompt(reviews),
