@@ -54,11 +54,10 @@ npm run dev              # http://localhost:4000/api/health
 `proof-photos/*`에 서명 URL을 요구하고 해당 S3 객체의 직접 조회를 차단합니다.
 
 `CLIENT_ORIGIN`은 쉼표로 여러 origin을 지정할 수 있습니다. 경로나 끝의 `/`는 넣지 않습니다.
-운영 환경에서는 이 값을 명시합니다. `DATABASE_URL`은 DB 연결에 필요하며,
-빌드(`prisma generate`)에는 필요하지 않습니다.
 
-`src/config/env.ts`는 `.env`를 읽고 기본값과 숫자·목록 변환만 적용합니다.
-값의 유효성은 검사하지 않으므로 `.env.example`을 기준으로 직접 설정합니다.
+`src/config/env.ts`가 시작할 때 모든 환경 변수를 검사하고, 잘못된 값이 있으면 변수 이름과 이유를 출력한 뒤 종료합니다.
+`NODE_ENV=production`에서는 `DATABASE_URL`, `CLIENT_ORIGIN`, `FRONTEND_URL`, `SOCIAL_OAUTH_STATE_SECRET`과 소셜 로그인 변수 9개가 필수입니다.
+`prisma generate`도 이 파일을 읽으므로 운영 환경의 빌드도 필수 값이 없으면 실패합니다.
 
 ## 명령어
 
