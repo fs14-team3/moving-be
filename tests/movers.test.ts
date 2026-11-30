@@ -455,9 +455,13 @@ describe('GET /api/movers 리뷰 키워드 필터', () => {
     const { keyword, otherKeyword } = await prepareMoverKeywordSearch()
     const baseKey = Object.values(ReviewKeywordBaseKey)[0]
 
-    await prisma.reviewKeyword.update({
-      where: { id: keyword.id },
-      data: { baseKey },
+    const baseKeyword = await prisma.reviewKeyword.findUniqueOrThrow({
+      where: { baseKey },
+    })
+
+    await prisma.reviewKeywordMention.updateMany({
+      where: { keywordId: keyword.id },
+      data: { keywordId: baseKeyword.id },
     })
 
     await prisma.reviewKeyword.update({
