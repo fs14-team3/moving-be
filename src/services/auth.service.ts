@@ -37,7 +37,7 @@ type UserResponse = Prisma.UserGetPayload<{
   select: typeof userResponseSelect
 }>
 
-function toMe(user: UserResponse) {
+export function toMe(user: UserResponse) {
   const customerProfile = user.customerProfile
   const moverProfile = user.moverProfile
 

@@ -2,6 +2,7 @@ import { Prisma } from '../generated/prisma/client'
 import { AppError } from '../errors/app-error'
 import { prisma } from '../lib/prisma'
 import { hashPassword, verifyPassword } from '../utils/password'
+import { toMe } from './auth.service'
 import type {
   UpdateUserInput,
   ChangePasswordInput,
@@ -41,14 +42,7 @@ export async function getMe(viewer: Express.User | undefined) {
   if (!user) {
     throw new AppError('NOT_FOUND')
   }
-  const hasProfile =
-    user.role === 'CUSTOMER'
-      ? user.customerProfile !== null
-      : user.moverProfile !== null
-  return {
-    ...user,
-    hasProfile,
-  }
+  return toMe(user)
 }
 
 // 내 회원 정보 수정
