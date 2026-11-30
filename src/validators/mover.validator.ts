@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { ServiceType } from '../generated/prisma/enums'
+import { ReviewKeywordBaseKey, ServiceType } from '../generated/prisma/enums'
 import { cursorPageQuery } from './pagination.validator'
 
 export const listMoversQuery = z.object({
   keyword: z.string().trim().optional(),
   reviewKeywordId: z.uuid().optional(),
+  reviewBaseKey: z.enum(ReviewKeywordBaseKey).optional(),
   region: z.string().trim().optional(),
   serviceType: z.enum(ServiceType).optional(),
   sort: z
