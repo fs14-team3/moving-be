@@ -185,7 +185,7 @@ export async function listMovers(
   query: ListMoversQuery,
   viewer?: Express.User,
 ) {
-  if (query.reviewKeywordId) {
+  if (query.reviewKeywordId || query.reviewBaseKey) {
     return listMoversByReviewKeyword(query, viewer)
   }
   const rows = await prisma.moverProfile.findMany({
@@ -227,12 +227,28 @@ async function listMoversByReviewKeyword(
   query: ListMoversQuery,
   viewer?: Express.User,
 ) {
-  const keywordId = query.reviewKeywordId!
+  let keywordIds: string[] = []
+
+  if (query.reviewBaseKey) {
+    const keywords = await prisma.reviewKeyword.findMany({
+      where: {
+        OR: [
+          { baseKey: query.reviewBaseKey },
+          { parentBaseKey: query.reviewBaseKey },
+        ],
+      },
+      select: { id: true },
+    })
+
+    keywordIds = keywords.map((keyword) => keyword.id)
+  } else if (query.reviewKeywordId) {
+    keywordIds = [query.reviewKeywordId]
+  }
 
   // 선택한 키워드에 대한 긍정 언급 조회
   const mentions = await prisma.reviewKeywordMention.findMany({
     where: {
-      keywordId,
+      keywordId: { in: keywordIds },
       sentiment: 'POSITIVE',
       review: {
         quote: {

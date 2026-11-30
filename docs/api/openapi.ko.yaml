@@ -422,6 +422,14 @@ paths:
           in: query
           description: 기사님 별명, 한 줄 소개 또는 상세 설명 부분 검색 (대소문자 구분 없음). 앞뒤 공백은 제거하며, 빈 값이면 적용하지 않습니다.
           schema: { type: string }
+        - name: reviewKeywordId
+          in: query
+          description: 특정 리뷰 키워드 UUID로 기사님을 검색합니다. 긍정 언급이 있는 기사님만 조회합니다.
+          schema: { type: string, format: uuid }
+        - name: reviewBaseKey
+          in: query
+          description: 기본 리뷰 키워드 및 하위 세부 키워드에 긍정 언급이 있는 기사님을 검색합니다. reviewKeywordId와 함께 전달하면 reviewBaseKey를 우선 적용합니다.
+          schema: { '$ref': '#/components/schemas/ReviewKeywordBaseKey' }
         - name: region
           in: query
           description: 서비스 지역에 이 지역이 포함된 기사님만 조회합니다. 빈 값이면 적용하지 않습니다.
@@ -432,7 +440,7 @@ paths:
           schema: { '$ref': '#/components/schemas/ServiceType' }
         - name: sort
           in: query
-          description: 생략하면 `REVIEW_COUNT`
+          description: 생략하면 `REVIEW_COUNT`. 리뷰 키워드 필터 적용 시에는 sort와 관계없이 긍정 언급 횟수 내림차순으로 정렬합니다.
           schema: { '$ref': '#/components/schemas/MoverSort' }
         - { '$ref': '#/components/parameters/Cursor' }
         - name: limit
@@ -3573,3 +3581,14 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ChatRoomListItem'
+    ReviewKeywordBaseKey:
+      type: string
+      description: 리뷰 분석에 사용하는 기본 키워드 분류
+      enum:
+        - PUNCTUALITY
+        - PACKING
+        - HANDLING
+        - EFFICIENCY
+        - COMMUNICATION
+        - PRICE
+        - PROFESSIONALISM

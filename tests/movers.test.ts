@@ -10,6 +10,7 @@ import {
   userId,
 } from './helpers'
 import { randomUUID } from 'node:crypto'
+import { ReviewKeywordBaseKey } from '../src/generated/prisma/enums'
 
 const movers: ({ id: string } & Prisma.MoverProfileCreateWithoutUserInput)[] = [
   {
@@ -438,5 +439,48 @@ describe('GET /api/movers 리뷰 키워드 필터', () => {
     expect(res.status).toBe(400)
     expect(res.body.error.code).toBe('VALIDATION_ERROR')
     expect(res.body.error.details[0].field).toBe('reviewKeywordId')
+  })
+
+  it('잘못된 reviewBaseKey는 400을 반환한다', async () => {
+    const res = await api().get('/api/movers').query({
+      reviewBaseKey: 'INVALID_BASE_KEY',
+    })
+
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('VALIDATION_ERROR')
+    expect(res.body.error.details[0].field).toBe('reviewBaseKey')
+  })
+
+  it('기본 키워드와 하위 키워드의 긍정 언급을 함께 검색한다', async () => {
+    const { keyword, otherKeyword } = await prepareMoverKeywordSearch()
+    const baseKey = Object.values(ReviewKeywordBaseKey)[0]
+
+    const baseKeyword = await prisma.reviewKeyword.upsert({
+      where: { baseKey },
+      update: {},
+      create: {
+        name: `기본 키워드 테스트 ${randomUUID()}`,
+        baseKey,
+      },
+    })
+
+    await prisma.reviewKeywordMention.updateMany({
+      where: { keywordId: keyword.id },
+      data: { keywordId: baseKeyword.id },
+    })
+
+    await prisma.reviewKeyword.update({
+      where: { id: otherKeyword.id },
+      data: { parentBaseKey: baseKey },
+    })
+
+    const result = await listMovers({
+      reviewBaseKey: baseKey,
+    })
+
+    expect(result.items.map((item) => item.id)).toEqual([
+      userId('a'),
+      userId('b'),
+    ])
   })
 })
