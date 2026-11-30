@@ -7,6 +7,6 @@ if (!env.DATABASE_URL) {
 }
 
 // 큐용 클라이언트 생성
-export const boss = new PgBoss(env.DATABASE_URL)
+export const boss = new PgBoss({ connectionString: env.DATABASE_URL, max: 5 })
 
 boss.on('error', (err) => logger.error({ err }, 'pg-boss error'))

@@ -11,6 +11,7 @@ import type { PGStore } from 'connect-pg-simple'
 import express from 'express'
 import request from 'supertest'
 import { boss } from '../src/lib/boss'
+import { dbPool } from '../src/lib/db-pool'
 import { prisma } from '../src/lib/prisma'
 import { createSessionMiddleware } from '../src/middlewares/session'
 import { api, userId } from './helpers'
@@ -155,7 +156,9 @@ describe('세션 저장소 로그', () => {
       })
     await request(app).get('/')
     const [store] = stores
-    await store.close()
+    vi.spyOn(dbPool, 'query').mockRejectedValueOnce(
+      new Error('Connection terminated'),
+    )
 
     store.pruneSessions()
 
@@ -164,7 +167,7 @@ describe('세션 저장소 로그', () => {
         {
           level: 50,
           msg: 'Failed to prune sessions:',
-          err: { message: 'Cannot use a pool after calling end on the pool' },
+          err: { message: 'Connection terminated' },
         },
       ]),
     )

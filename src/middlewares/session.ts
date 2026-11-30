@@ -1,6 +1,7 @@
 import connectPgSimple from 'connect-pg-simple'
 import session from 'express-session'
 import { env } from '../config/env'
+import { dbPool } from '../lib/db-pool'
 import { logger } from '../lib/logger'
 
 export const SESSION_COOKIE = 'moving.sid'
@@ -18,7 +19,7 @@ const PgStore = connectPgSimple(session)
 export function createSessionMiddleware() {
   return session({
     store: new PgStore({
-      conString: env.DATABASE_URL,
+      pool: dbPool,
       createTableIfMissing: false,
       errorLog: (message: string, err: unknown) =>
         logger.error({ err }, message),
