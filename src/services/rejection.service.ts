@@ -64,7 +64,7 @@ export async function rejectMoveRequest(
 
     // 기존에 받은 요청 목록에 나타날 수 있는 요청만 반려
     if (moveRequest.status !== 'PENDING' || moveRequest.moveDate < getToday()) {
-      throw new AppError('VALIDATION_ERROR')
+      throw new AppError('REQUEST_NOT_PENDING')
     }
 
     // 이미 견적을 제출했다면 반려 불가
@@ -77,7 +77,7 @@ export async function rejectMoveRequest(
     })
 
     if (existingQuote) {
-      throw new AppError('VALIDATION_ERROR')
+      throw new AppError('MOVER_ALREADY_RESPONDED')
     }
 
     // 중복 반려 시 기존 기록 유지

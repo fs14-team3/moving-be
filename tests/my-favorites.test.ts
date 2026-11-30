@@ -248,6 +248,13 @@ describe('GET /api/customers/me/favorites', () => {
     expect(res.body.error.code).toBe('UNAUTHORIZED')
   })
 
+  it('비회원은 조회 조건이 잘못되어도 401을 반환한다', async () => {
+    const res = await listFavorites(undefined, { limit: 0 })
+
+    expect(res.status).toBe(401)
+    expect(res.body.error.code).toBe('UNAUTHORIZED')
+  })
+
   it('기사님 계정은 찜 목록을 조회할 수 없다', async () => {
     const res = await listFavorites({ id: userId('a'), role: 'MOVER' })
 

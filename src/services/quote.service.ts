@@ -89,12 +89,7 @@ export async function sendQuote(
     })
 
     if (existingQuote) {
-      throw new AppError('VALIDATION_ERROR', [
-        {
-          field: 'requestId',
-          reason: '이미 견적을 제출한 요청입니다',
-        },
-      ])
+      throw new AppError('MOVER_ALREADY_RESPONDED')
     }
 
     // 이미 반려한 요청인지 확인
@@ -108,12 +103,7 @@ export async function sendQuote(
     })
 
     if (rejection) {
-      throw new AppError('VALIDATION_ERROR', [
-        {
-          field: 'requestId',
-          reason: '이미 반려한 요청입니다',
-        },
-      ])
+      throw new AppError('MOVER_ALREADY_RESPONDED')
     }
 
     // 지정 요청 여부 판단
