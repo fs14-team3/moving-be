@@ -34,6 +34,10 @@ const ERROR_CATALOG = {
     status: 409,
     message: '지정 견적 요청은 최대 3명까지 가능합니다',
   },
+  RATE_LIMITED: {
+    status: 429,
+    message: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요',
+  },
   INTERNAL_ERROR: { status: 500, message: '서버 오류가 발생했습니다' },
   SERVICE_UNAVAILABLE: {
     status: 503,

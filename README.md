@@ -31,6 +31,7 @@ npm run dev              # http://localhost:4000/api/health
 | `LOG_LEVEL`              | `info`                                                  | 로그 레벨 (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`). 생략하면 `info`                                                                                         |
 | `SENTRY_DSN`             | `https://…@o0.ingest.sentry.io/0`                       | Sentry 에러 수집 DSN. 생략하면 Sentry를 사용하지 않습니다 (로컬은 생략)                                                                                                           |
 | `TRUST_PROXY`            | `0`                                                     | 신뢰할 프록시 홉 수. 로컬 `0`, Nginx 뒤 `1`, Cloudflare·로드밸런서 + Nginx는 `2`                                                                                                  |
+| `RATE_LIMIT_DISABLED`    | `true`                                                  | `true`면 요청 제한을 끕니다. 생략하거나 다른 값이면 제한합니다                                                                                                                    |
 | `AWS_REGION`             | `ap-southeast-2`                                        | 이미지 업로드 S3 버킷의 리전. 아래 두 값과 함께 생략하면 업로드 API만 503을 반환합니다 (로컬은 생략 가능)                                                                         |
 | `S3_BUCKET`              | `moving-images`                                         | 이미지 업로드 S3 버킷 이름. 자격 증명은 로컬 `aws login`, EC2 인스턴스 역할에서 가져옵니다                                                                                        |
 | `IMAGE_BASE_URL`         | `https://images.production.moving-platform.cdn.example` | 이미지 주소 (끝 `/` 제외). moving-fe의 `IMAGE_BASE_URL`과 같은 값                                                                                                                 |
@@ -106,6 +107,7 @@ tests/              Vitest + supertest 테스트
 - `GET /api/openapi.yaml`: OpenAPI 초안 파일을 제공합니다. 실행 시 프로젝트 루트의 `docs/api/openapi.ko.yaml` 파일이 필요합니다.
 - DB 연결은 드라이버 기본 설정을 사용합니다. 연결 및 쿼리 대기 시간에 별도 제한을 설정하지 않습니다 (`src/lib/prisma.ts`).
 - `SIGINT` / `SIGTERM`: 새 연결 수락 중단 → 진행 중인 HTTP 요청 완료 → Prisma 연결 해제 순으로 종료합니다. 10초를 넘기면 실패 상태로 종료합니다. PM2/Nginx의 종료 유예 시간도 이에 맞춰 설정합니다.
+- 요청 제한(`src/middlewares/rate-limit.ts`)은 `TRUST_PROXY`로 찾은 클라이언트 IP별로 셉니다. 횟수는 프로세스 메모리에 있어 재시작하면 초기화되고, PM2를 여러 인스턴스로 띄우면 인스턴스마다 따로 셉니다. `RATE_LIMIT_DISABLED=true`로 끌 수 있습니다.
 - `TRUST_PROXY`는 실제 Nginx / 로드밸런서 경로와 맞춰야 합니다. 앱에 직접 접근 가능한 배포에서 무조건 `1`로 설정하지 않습니다. 운영에서는 `HOST=127.0.0.1`로 앱을 Nginx 뒤에만 노출합니다.
 - 운영 실행은 `NODE_ENV=production npm start`를 사용합니다.
 

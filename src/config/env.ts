@@ -14,6 +14,7 @@ export const env = {
   PORT: Number(process.env.PORT ?? 4000),
   HOST: process.env.HOST,
   TRUST_PROXY: Number(process.env.TRUST_PROXY ?? 0),
+  RATE_LIMIT_DISABLED: process.env.RATE_LIMIT_DISABLED === 'true',
 
   CLIENT_ORIGIN: (process.env.CLIENT_ORIGIN ?? 'http://localhost:3000')
     .split(',')
