@@ -139,6 +139,21 @@ describe('Auth API', () => {
     expect(invalidResponse.status).toBe(400)
   })
 
+  it('이름이 2자 미만이면 회원 정보 수정과 같은 메시지로 거부한다', async () => {
+    const response = await api().post('/api/auth/signup').send({
+      role: 'CUSTOMER',
+      name: '김',
+      email: 'short-name@example.com',
+      phone: '01012345678',
+      password: 'Test1234!',
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.details).toEqual([
+      { field: 'name', reason: '이름은 2자 이상이어야 합니다' },
+    ])
+  })
+
   it('존재하지 않는 이메일로 로그인하면 500 없이 401을 반환한다', async () => {
     const response = await api().post('/api/auth/login').send({
       role: 'CUSTOMER',
