@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+REPO_URL=https://github.com/fs14-team3/moving-be.git
+
+case "$(id -un)" in
+  moving-dev) env=dev branch=develop ;;
+  moving-prod) env=prod branch=main ;;
+  *) echo "moving-deploy-run must run as moving-dev or moving-prod" >&2; exit 2 ;;
+esac
+sha=${1:-}
+if [[ $# -ne 1 || ! $sha =~ ^[0-9a-f]{40}$ ]]; then
+  echo "usage: moving-deploy-run <40-char commit sha>" >&2
+  exit 2
+fi
+
+base=/srv/moving/$env
+export HOME=$base PM2_HOME=$base/.pm2
+GIT_DIR=$base/repo.git
+cd "$base"
+mkdir -p "$base/releases"
+
+exec 9>"$base/.deploy.lock"
+flock -w 900 9 || { echo "another $env deploy is still running" >&2; exit 1; }
+
+[ -d "$GIT_DIR" ] || git init --quiet --bare "$GIT_DIR"
+git --git-dir="$GIT_DIR" fetch --quiet --force "$REPO_URL" "+refs/heads/$branch:refs/heads/$branch"
+if ! git --git-dir="$GIT_DIR" merge-base --is-ancestor "$sha" "refs/heads/$branch" 2>/dev/null; then
+  echo "$sha is not on $branch; refusing to deploy" >&2
+  exit 3
+fi
+
+release=$(mktemp -d "$base/releases/${sha}.XXXXXXXX")
+cleanup_candidate() {
+  if [[ ! "$release" -ef "$base/current" ]]; then
+    rm -rf -- "$release"
+  fi
+}
+trap cleanup_candidate EXIT
+
+git --git-dir="$GIT_DIR" archive "$sha" | tar -x -C "$release"
+[ -f "$release/scripts/deploy.sh" ] || { echo "scripts/deploy.sh not found in $sha" >&2; exit 4; }
+
+echo "Deploying $sha to $env"
+bash "$release/scripts/deploy.sh" "$env" "$release"

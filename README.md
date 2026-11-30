@@ -128,6 +128,9 @@ tests/              Vitest + supertest 테스트
 
 - 머지 후 CI가 통과하면 자동으로 배포됩니다. 진행 상황은 Actions 탭의 `Deploy`에서 확인합니다.
 - 스키마를 바꾸면 `npm run prisma:migrate`로 만든 마이그레이션 파일을 같은 PR에 커밋합니다. CI가 검사합니다.
+- 서버의 환경 변수는 Parameter Store `/moving/<dev|prod>/`에 있습니다. `scripts/deploy.sh`가 배포할 때마다 이 값으로 릴리스의 `.env`를 만듭니다. 파라미터 이름은 환경 변수 이름과 같고, 비밀 값은 `SecureString`, 나머지는 `String`으로 저장합니다.
+- 값을 바꾸려면 `aws ssm put-parameter --name /moving/dev/<이름> --type SecureString --value file://<값 파일> --overwrite`로 저장한 뒤 Actions의 `Deploy`를 다시 실행합니다. 값에 작은따옴표(`'`)는 쓸 수 없고, `CLOUDFRONT_PRIVATE_KEY`는 실제 줄바꿈으로 저장합니다.
+- 환경 변수를 추가하는 PR은 머지 전에 dev와 prod 파라미터를 만듭니다. 운영 필수 값이 없으면 빌드 단계에서 배포가 멈추고 기존 릴리스가 유지됩니다.
 
 ## 협업 규칙
 
