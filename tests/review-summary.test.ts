@@ -158,6 +158,17 @@ describe('GET /api/movers/:moverId/review-summary', () => {
     expect(generateContent).not.toHaveBeenCalled()
   })
 
+  it('GEMINI_API_KEY가 없으면 생성 작업을 큐에 넣지 않는다', async () => {
+    await createReviews(10)
+    vi.stubEnv('GEMINI_API_KEY', '')
+
+    const res = await api().get(`/api/movers/${moverId}/review-summary`)
+
+    expect(res.status).toBe(200)
+    expect(res.body).toBe(null)
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('리뷰 수가 달라지면 기존 저장본을 반환하고 생성 작업을 큐에 넣는다', async () => {
     await createReviews(11)
     await prisma.reviewSummary.create({
