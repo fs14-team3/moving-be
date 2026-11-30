@@ -56,7 +56,9 @@ function decodeCursor(cursor: string): RequestCursor {
       filters: parsed.filters,
     }
   } catch {
-    throw new AppError('VALIDATION_ERROR')
+    throw new AppError('VALIDATION_ERROR', [
+      { field: 'cursor', reason: '유효하지 않은 커서입니다' },
+    ])
   }
 }
 
@@ -137,7 +139,9 @@ export async function listReceivedRequests({
 
   // 정렬 또는 필터 조건이 변경된 커서는 사용할 수 없음
   if (decoded && (decoded.sort !== sort || decoded.filters !== filters)) {
-    throw new AppError('VALIDATION_ERROR')
+    throw new AppError('VALIDATION_ERROR', [
+      { field: 'cursor', reason: '현재 조회 조건과 맞지 않는 커서입니다' },
+    ])
   }
 
   // 공통 조회 조건
@@ -168,7 +172,9 @@ export async function listReceivedRequests({
     })
 
     if (!cursorRequest) {
-      throw new AppError('VALIDATION_ERROR')
+      throw new AppError('VALIDATION_ERROR', [
+        { field: 'cursor', reason: '현재 조회 조건과 맞지 않는 커서입니다' },
+      ])
     }
   }
 
