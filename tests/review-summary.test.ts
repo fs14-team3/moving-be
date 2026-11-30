@@ -1,4 +1,12 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { prisma } from '../src/lib/prisma'
 import { generateAndSaveReviewSummary } from '../src/services/review.service'
 import {
@@ -38,6 +46,7 @@ const savedSummary = {
 }
 
 beforeEach(async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'mock-gemini-key')
   await resetDatabase()
   await createCustomer(userId('1'), '홍길동')
   await createMover(moverId, { nickname: '든든 이사' })
@@ -48,6 +57,10 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await prisma.$disconnect()
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
 })
 
 async function createReviews(count: number) {
@@ -72,6 +85,19 @@ function mockSummary(summary: string, reviewCount: number) {
 }
 
 describe('GET /api/movers/:moverId/review-summary', () => {
+  it('GEMINI_API_KEY가 없으며 에러를 던지고 AI를 호출하지 않는다', async () => {
+    await createReviews(10)
+    vi.stubEnv('GEMINI_API_KEY', '')
+
+    await expect(generateAndSaveReviewSummary(moverId)).rejects.toThrow(
+      'GEMINI_API_KEY가 설정되지 않았습니다.',
+    )
+    expect(generateContent).not.toHaveBeenCalled()
+    expect(
+      await prisma.reviewSummary.findUnique({ where: { moverId } }),
+    ).toBeNull()
+  })
+
   it('없는 기사님은 404를 반환한다', async () => {
     const res = await api().get(`/api/movers/${userId('9')}/review-summary`)
 
