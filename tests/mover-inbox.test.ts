@@ -63,6 +63,10 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
+function fieldsOf(res: { body: { error: { details?: { field: string }[] } } }) {
+  return res.body.error.details?.map(({ field }) => field)
+}
+
 describe('GET /api/movers/me/received-requests', () => {
   it('기사님은 받은 요청이 없으면 빈 목록을 조회한다', async () => {
     const res = await api(mover).get(endpoint)
@@ -524,6 +528,7 @@ describe('GET /api/movers/me/received-requests', () => {
 
     expect(invalidMoveType.status).toBe(400)
     expect(invalidMoveType.body.error.code).toBe('VALIDATION_ERROR')
+    expect(fieldsOf(invalidMoveType)).toEqual(['moveTypes.0'])
 
     const invalidSort = await api(mover)
       .get(endpoint)
@@ -531,6 +536,7 @@ describe('GET /api/movers/me/received-requests', () => {
 
     expect(invalidSort.status).toBe(400)
     expect(invalidSort.body.error.code).toBe('VALIDATION_ERROR')
+    expect(fieldsOf(invalidSort)).toEqual(['sort'])
   })
 
   it('잘못된 커서와 페이지 크기를 전달하면 오류를 반환한다', async () => {
@@ -540,11 +546,13 @@ describe('GET /api/movers/me/received-requests', () => {
 
     expect(invalidCursor.status).toBe(400)
     expect(invalidCursor.body.error.code).toBe('VALIDATION_ERROR')
+    expect(fieldsOf(invalidCursor)).toEqual(['cursor'])
 
     const invalidLimit = await api(mover).get(endpoint).query({ limit: -1 })
 
     expect(invalidLimit.status).toBe(400)
     expect(invalidLimit.body.error.code).toBe('VALIDATION_ERROR')
+    expect(fieldsOf(invalidLimit)).toEqual(['limit'])
   })
 
   it('기사님 프로필이 없으면 PROFILE_REQUIRED를 반환한다', async () => {
@@ -583,6 +591,7 @@ describe('GET /api/movers/me/received-requests', () => {
 
     expect(secondPage.status).toBe(400)
     expect(secondPage.body.error.code).toBe('VALIDATION_ERROR')
+    expect(fieldsOf(secondPage)).toEqual(['cursor'])
   })
 
   it('페이지 크기가 50을 초과하면 400을 반환한다', async () => {

@@ -928,7 +928,7 @@ paths:
               schema: { '$ref': '#/components/schemas/ErrorResponse' }
         '404': { '$ref': '#/components/responses/NotFound' }
         '409':
-          description: '`QUOTE_LIMIT_REACHED` 또는 `REQUEST_NOT_PENDING`'
+          description: '`QUOTE_LIMIT_REACHED`, `REQUEST_NOT_PENDING` 또는 `MOVER_ALREADY_RESPONDED`(이미 견적을 보냈거나 반려한 요청)'
           content:
             application/json:
               schema: { '$ref': '#/components/schemas/ErrorResponse' }
@@ -985,6 +985,7 @@ paths:
         지역에 관계없이 받은 요청을 반려합니다(§8.3).
         반려 사유는 선택 입력이며, 생략하거나 빈 문자열로 전달하면 사유 없이 반려합니다.
         이미 반려한 요청은 최초 반려 기록과 사유를 유지합니다.
+        확정되거나 이사일이 지난 요청은 `REQUEST_NOT_PENDING`, 이미 견적을 보낸 요청은 `MOVER_ALREADY_RESPONDED`로 거절합니다.
       requestBody:
         required: false
         content:
@@ -1006,6 +1007,11 @@ paths:
         '401': { '$ref': '#/components/responses/Unauthorized' }
         '403': { '$ref': '#/components/responses/Forbidden' }
         '404': { '$ref': '#/components/responses/NotFound' }
+        '409':
+          description: '`REQUEST_NOT_PENDING` 또는 `MOVER_ALREADY_RESPONDED`'
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ErrorResponse' }
   '/movers/me/received-requests':
     get:
       tags: [MoverInbox]
@@ -1047,6 +1053,7 @@ paths:
             application/json:
               schema:
                 { '$ref': '#/components/schemas/ReceivedRequestListResponse' }
+        '400': { '$ref': '#/components/responses/ValidationError' }
         '401': { '$ref': '#/components/responses/Unauthorized' }
         '403': { '$ref': '#/components/responses/Forbidden' }
   '/movers/me/quotes':
@@ -1593,6 +1600,11 @@ paths:
             application/json:
               schema: { '$ref': '#/components/schemas/ErrorResponse' }
         '404': { '$ref': '#/components/responses/NotFound' }
+        '409':
+          description: '`REVIEW_ALREADY_EXISTS`. 이미 이 견적에 리뷰를 작성했습니다.'
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ErrorResponse' }
   '/customers/me/reviews':
     get:
       tags: [Reviews]
@@ -1868,7 +1880,10 @@ paths:
               schema:
                 '$ref': '#/components/schemas/ChatMessage'
         '400':
-          '$ref': '#/components/responses/ValidationError'
+          description: '`VALIDATION_ERROR` (잘못된 요청 값) 또는 `CHAT_IMAGE_INVALID` (유효하지 않은 이미지)'
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ErrorResponse' }
         '401':
           '$ref': '#/components/responses/Unauthorized'
         '403':
@@ -1877,6 +1892,11 @@ paths:
             application/json:
               schema:
                 '$ref': '#/components/schemas/ErrorResponse'
+        '409':
+          description: '`CHAT_IMAGE_NOT_UPLOADED`. 업로드된 채팅 이미지를 찾을 수 없습니다.'
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ErrorResponse' }
 
   '/chats/{chatRoomId}/images/uploads':
     post:
@@ -2213,11 +2233,17 @@ components:
         - QUOTE_LIMIT_REACHED
         - PROOF_PHOTO_LIMIT_REACHED
         - PROOF_PHOTO_NOT_UPLOADED
+        - PROOF_PHOTO_DELETED
+        - PROOF_PHOTO_REVIEWED
+        - CHAT_IMAGE_INVALID
+        - CHAT_IMAGE_NOT_UPLOADED
+        - REVIEW_ALREADY_EXISTS
         - MOVE_PROGRESS_NOT_ALLOWED
         - MOVE_PROGRESS_OUT_OF_ORDER
         - DAMAGE_REPORT_NOT_ALLOWED
         - DAMAGE_REPORT_CONFLICT
         - DAMAGE_PHOTO_NOT_UPLOADED
+        - ADDRESS_NOT_FOUND
         - RATE_LIMITED
         - INTERNAL_ERROR
         - SERVICE_UNAVAILABLE

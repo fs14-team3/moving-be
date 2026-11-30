@@ -189,8 +189,13 @@ export type Review = {
 }
 
 async function generateReviewSummary(reviews: Review[]) {
+  // api key 예외처리
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY가 설정되지 않았습니다.')
+  }
   // AI 리뷰 요약 생성
-  const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  const gemini = new GoogleGenAI({ apiKey })
   const response = await gemini.models.generateContent({
     model: 'gemini-3.5-flash-lite',
     contents: buildReviewSummaryPrompt(reviews),
@@ -318,6 +323,11 @@ export async function getMoverReviewSummary(moverId: string) {
     },
   })
   if (savedReviewSummary?.reviewCount === reviewCount) return savedReviewSummary
+
+  // 키가 없으면 생성할 수 없으므로 작업을 큐에 추가하지 않음
+  if (!process.env.GEMINI_API_KEY) {
+    return savedReviewSummary ?? null
+  }
 
   // 요약이 없거나 리뷰 수가 달라지면 생성 작업을 큐에 추가
   try {

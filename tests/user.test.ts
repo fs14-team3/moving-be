@@ -14,6 +14,48 @@ describe('User API', () => {
     await resetDatabase()
   })
 
+  describe('GET /api/users/me', () => {
+    it('프로필 등록 여부와 완성 여부를 함께 반환한다', async () => {
+      const id = userId('3')
+      await createCustomer(id)
+
+      const agent = await signIn({ id, role: 'CUSTOMER' })
+
+      const response = await agent.get('/api/users/me')
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual(
+        expect.objectContaining({
+          id,
+          role: 'CUSTOMER',
+          hasProfile: true,
+          isProfileComplete: false,
+        }),
+      )
+    })
+
+    it('필수 항목을 모두 채운 기사님 프로필은 완성된 것으로 표시한다', async () => {
+      const id = userId('4')
+      await createMover(id, {
+        nickname: '든든이사',
+        careerYears: 3,
+        intro: '꼼꼼한 이사',
+        description: '포장부터 정리까지 책임집니다.',
+        serviceTypes: ['HOME'],
+        regions: ['서울'],
+      })
+
+      const agent = await signIn({ id, role: 'MOVER' })
+
+      const response = await agent.get('/api/users/me')
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual(
+        expect.objectContaining({ hasProfile: true, isProfileComplete: true }),
+      )
+    })
+  })
+
   describe('PATCH /api/users/me', () => {
     it('MOVER는 기본정보를 수정할 수 있다', async () => {
       const id = userId('1')

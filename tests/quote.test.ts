@@ -437,8 +437,8 @@ describe('POST /api/move-requests/:requestId/quotes', () => {
       const second = await sendQuote(request.id, mover)
 
       expect(first.status).toBe(201)
-      expect(second.status).toBe(400)
-      expect(second.body.error.code).toBe('VALIDATION_ERROR')
+      expect(second.status).toBe(409)
+      expect(second.body.error.code).toBe('MOVER_ALREADY_RESPONDED')
 
       const count = await prisma.quote.count({
         where: {
@@ -462,8 +462,8 @@ describe('POST /api/move-requests/:requestId/quotes', () => {
 
       const res = await sendQuote(request.id, mover)
 
-      expect(res.status).toBe(400)
-      expect(res.body.error.code).toBe('VALIDATION_ERROR')
+      expect(res.status).toBe(409)
+      expect(res.body.error.code).toBe('MOVER_ALREADY_RESPONDED')
 
       const count = await prisma.quote.count({
         where: {

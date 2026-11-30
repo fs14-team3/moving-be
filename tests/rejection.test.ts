@@ -163,8 +163,8 @@ describe('POST /api/move-requests/:requestId/rejections', () => {
       .post(`/api/move-requests/${request.id}/quotes`)
       .send({ price: 300000 })
 
-    expect(res.status).toBe(400)
-    expect(res.body.error.code).toBe('VALIDATION_ERROR')
+    expect(res.status).toBe(409)
+    expect(res.body.error.code).toBe('MOVER_ALREADY_RESPONDED')
   })
 
   it('이미 견적을 보낸 요청은 반려할 수 없다', async () => {
@@ -180,8 +180,8 @@ describe('POST /api/move-requests/:requestId/rejections', () => {
 
     const res = await rejectRequest(request.id, mover)
 
-    expect(res.status).toBe(400)
-    expect(res.body.error.code).toBe('VALIDATION_ERROR')
+    expect(res.status).toBe(409)
+    expect(res.body.error.code).toBe('MOVER_ALREADY_RESPONDED')
   })
 
   it('비로그인 사용자는 반려할 수 없다', async () => {
@@ -259,8 +259,8 @@ describe('POST /api/move-requests/:requestId/rejections', () => {
 
       const res = await rejectRequest(request.id, mover)
 
-      expect(res.status).toBe(400)
-      expect(res.body.error.code).toBe('VALIDATION_ERROR')
+      expect(res.status).toBe(409)
+      expect(res.body.error.code).toBe('REQUEST_NOT_PENDING')
     },
   )
 
