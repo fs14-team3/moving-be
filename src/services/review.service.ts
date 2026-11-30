@@ -324,6 +324,11 @@ export async function getMoverReviewSummary(moverId: string) {
   })
   if (savedReviewSummary?.reviewCount === reviewCount) return savedReviewSummary
 
+  // 키가 없으면 생성할 수 없으므로 작업을 큐에 추가하지 않음
+  if (!process.env.GEMINI_API_KEY) {
+    return savedReviewSummary ?? null
+  }
+
   // 요약이 없거나 리뷰 수가 달라지면 생성 작업을 큐에 추가
   try {
     await boss.send('review-summary', { moverId }, { singletonKey: moverId })
