@@ -312,6 +312,7 @@ describe('Socket.IO 채팅 연결 및 채팅방 입장', () => {
       ok: true,
     })
   })
+
   it('메시지 전송 시 채팅방 참여자 양쪽에 chat:message:new 이벤트를 전달한다', async () => {
     const fixture = await createChatFixture()
 
@@ -385,6 +386,73 @@ describe('Socket.IO 채팅 연결 및 채팅방 입장', () => {
     // 양쪽 소켓이 동일한 메시지를 수신했는지 확인
     expect(customerMessage.id).toBe(moverMessage.id)
   })
+
+  it('기사 메시지 이벤트에는 실명이 아닌 닉네임을 전달한다', async () => {
+    const fixture = await createChatFixture()
+
+    await prisma.user.update({
+      where: { id: fixture.moverId },
+      data: { name: '기사 실명 비공개 테스트' },
+    })
+
+    const customerCookie = await loginAndGetCookie({
+      id: fixture.customerId,
+      role: 'CUSTOMER',
+    })
+
+    const moverCookie = await loginAndGetCookie({
+      id: fixture.moverId,
+      role: 'MOVER',
+    })
+
+    const customerSocket = await connectSocket(customerCookie)
+    const moverSocket = await connectSocket(moverCookie)
+
+    await Promise.all([
+      waitForConnection(customerSocket),
+      waitForConnection(moverSocket),
+    ])
+
+    await Promise.all([
+      joinChatRoom(customerSocket, fixture.chatRoomId),
+      joinChatRoom(moverSocket, fixture.chatRoomId),
+    ])
+
+    type ChatMessageEvent = Parameters<
+      ServerToClientEvents['chat:message:new']
+    >[0]
+
+    const customerMessagePromise = new Promise<ChatMessageEvent>((resolve) => {
+      customerSocket.once('chat:message:new', resolve)
+    })
+
+    const moverMessagePromise = new Promise<ChatMessageEvent>((resolve) => {
+      moverSocket.once('chat:message:new', resolve)
+    })
+
+    await request(httpServer)
+      .post(`/api/chats/${fixture.chatRoomId}/messages`)
+      .set('Cookie', moverCookie)
+      .send({ content: '기사 발신 메시지' })
+      .expect(201)
+
+    const [customerMessage, moverMessage] = await Promise.all([
+      customerMessagePromise,
+      moverMessagePromise,
+    ])
+
+    expect(customerMessage.senderName).toBe('채팅 기사')
+    expect(moverMessage.senderName).toBe('채팅 기사')
+
+    expect(customerMessage.senderName).not.toBe('기사 실명 비공개 테스트')
+    expect(moverMessage.senderName).not.toBe('기사 실명 비공개 테스트')
+
+    expect(customerMessage.id).toBe(moverMessage.id)
+
+    customerSocket.disconnect()
+    moverSocket.disconnect()
+  })
+
   it('채팅방 읽음 처리 시 채팅방 참여자에게 chat:read 이벤트를 전달한다', async () => {
     const fixture = await createChatFixture()
 
@@ -447,6 +515,7 @@ describe('Socket.IO 채팅 연결 및 채팅방 입장', () => {
     expect(customerRead.lastReadAt).toBe(moverRead.lastReadAt)
     expect(Number.isNaN(Date.parse(customerRead.lastReadAt))).toBe(false)
   })
+
   it('로그아웃하면 해당 세션의 소켓만 종료한다', async () => {
     const fixture = await createChatFixture()
 
@@ -477,6 +546,7 @@ describe('Socket.IO 채팅 연결 및 채팅방 입장', () => {
     // 다른 브라우저 세션은 유지되어야 한다
     expect(socket2.connected).toBe(true)
   })
+
   it('비밀번호 변경 시 동일 사용자의 모든 소켓 연결을 종료한다', async () => {
     const fixture = await createChatFixture()
 

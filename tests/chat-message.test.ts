@@ -156,7 +156,33 @@ describe('채팅 메시지 API', () => {
       expect(response.body.items[0].senderName).toBe('채팅 고객')
       expect(response.body.nextCursor).toBeNull()
     })
+    it('기사 메시지 조회 시 실명이 아닌 닉네임을 반환한다', async () => {
+      fixture = await createChatFixture()
 
+      await prisma.user.update({
+        where: { id: fixture.moverId },
+        data: { name: '기사 실명 비공개 테스트' },
+      })
+
+      await createMessage(
+        fixture.chatRoomId,
+        fixture.moverId,
+        '기사 메시지',
+        new Date('2030-01-01T10:00:00.000Z'),
+      )
+
+      const response = await api({
+        id: fixture.customerId,
+        role: 'CUSTOMER',
+      })
+        .get(`/api/chats/${fixture.chatRoomId}/messages`)
+        .expect(200)
+
+      expect(response.body.items[0].senderName).toBe('채팅 기사')
+      expect(response.body.items[0].senderName).not.toBe(
+        '기사 실명 비공개 테스트',
+      )
+    })
     it('비참여자는 메시지를 조회할 수 없다', async () => {
       fixture = await createChatFixture()
 
@@ -360,6 +386,7 @@ describe('채팅 메시지 API', () => {
         .send({ content: '비로그인 메시지' })
         .expect(401)
     })
+
     it('잘못된 채팅방 ID 형식이면 메시지 전송을 거부한다', async () => {
       await api({
         id: randomUUID(),
@@ -368,6 +395,26 @@ describe('채팅 메시지 API', () => {
         .post('/api/chats/invalid-room-id/messages')
         .send({ content: '테스트 메시지' })
         .expect(400)
+    })
+
+    it('기사가 메시지를 전송하면 닉네임을 반환한다', async () => {
+      fixture = await createChatFixture()
+
+      await prisma.user.update({
+        where: { id: fixture.moverId },
+        data: { name: '기사 실명 비공개 테스트' },
+      })
+
+      const response = await api({
+        id: fixture.moverId,
+        role: 'MOVER',
+      })
+        .post(`/api/chats/${fixture.chatRoomId}/messages`)
+        .send({ content: '기사 발신 메시지' })
+        .expect(201)
+
+      expect(response.body.senderName).toBe('채팅 기사')
+      expect(response.body.senderName).not.toBe('기사 실명 비공개 테스트')
     })
   })
 

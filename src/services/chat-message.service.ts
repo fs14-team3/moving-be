@@ -177,26 +177,31 @@ export async function listChatMessages({
   await assertChatParticipant(chatRoomId, userId)
 
   const messages = await prisma.$queryRaw<MessageRow[]>`
-    SELECT
-      m.id,
-      m.chat_room_id AS "chatRoomId",
-      m.sender_id AS "senderId",
-      m.content,
-      m.created_at AS "createdAt",
-      u.name AS "senderName"
-    FROM messages m
-    INNER JOIN users u
-      ON u.id = m.sender_id
-    WHERE m.chat_room_id = ${chatRoomId}::uuid
-      AND (
-        ${cursor?.createdAt ?? null}::timestamptz IS NULL
-        OR (m.created_at, m.id) < (
-          ${cursor?.createdAt ?? null}::timestamptz,
-          ${cursor?.id ?? null}::uuid
-        )
+  SELECT
+    m.id,
+    m.chat_room_id AS "chatRoomId",
+    m.sender_id AS "senderId",
+    m.content,
+    m.created_at AS "createdAt",
+    CASE
+      WHEN u.role = 'MOVER'::user_role THEN mp.nickname
+      ELSE u.name
+    END AS "senderName"
+  FROM messages m
+  INNER JOIN users u
+    ON u.id = m.sender_id
+  LEFT JOIN mover_profiles mp
+    ON mp.user_id = u.id
+  WHERE m.chat_room_id = ${chatRoomId}::uuid
+    AND (
+      ${cursor?.createdAt ?? null}::timestamptz IS NULL
+      OR (m.created_at, m.id) < (
+        ${cursor?.createdAt ?? null}::timestamptz,
+        ${cursor?.id ?? null}::uuid
       )
-    ORDER BY m.created_at DESC, m.id DESC
-    LIMIT ${limit + 1}
+    )
+  ORDER BY m.created_at DESC, m.id DESC
+  LIMIT ${limit + 1}
   `
 
   const hasNext = messages.length > limit
@@ -299,8 +304,14 @@ export async function sendChatMessage({
           content,
           created_at AS "createdAt",
           (
-            SELECT u.name
+            SELECT
+              CASE
+                WHEN u.role = 'MOVER'::user_role THEN mp.nickname
+                ELSE u.name
+              END
             FROM users u
+            LEFT JOIN mover_profiles mp
+              ON mp.user_id = u.id
             WHERE u.id = ${userId}::uuid
           ) AS "senderName"
       `
