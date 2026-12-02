@@ -67,7 +67,7 @@ npm run dev              # http://localhost:4000/api/health
 | `npm run build`          | Prisma Client 생성 + `dist/`로 컴파일            |
 | `npm start`              | 빌드 결과 실행                                   |
 | `npm run lint`           | ESLint 검사 (`lint:fix`로 자동 수정)             |
-| `npm run lint:api`       | `docs/api/openapi.ko.yaml` 명세 검사             |
+| `npm run lint:api`       | `docs/api/openapi.yaml` 명세 검사                |
 | `npm run typecheck`      | 타입 검사                                        |
 | `npm run knip`           | 사용하지 않는 파일·export·의존성 검사            |
 | `npm run format:check`   | Prettier 검사 (`format`으로 수정)                |
@@ -86,7 +86,7 @@ npm run dev              # http://localhost:4000/api/health
 
 `routes → controllers → services` 순서로 호출합니다.
 
-초기 설계 문서: [ERD](docs/db/erd.ko.md) · [OpenAPI 초안](docs/api/openapi.ko.yaml). DB 정의는 `prisma/schema.prisma`와 `prisma/migrations/`를 기준으로 합니다. OpenAPI 문서는 로컬 `http://localhost:4000/api/docs/` 또는 [dev 서버 Swagger UI](https://api.dev.helpisa.com/api/docs/)에서 볼 수 있고, 원본 YAML은 `GET /api/openapi.yaml`에서 받을 수 있습니다. 문서에 정의된 API 중 아직 구현되지 않은 경로가 있습니다.
+초기 설계 문서: [ERD](docs/db/erd.md) · [OpenAPI 초안](docs/api/openapi.yaml). DB 정의는 `prisma/schema.prisma`와 `prisma/migrations/`를 기준으로 합니다. OpenAPI 문서는 로컬 `http://localhost:4000/api/docs/` 또는 [dev 서버 Swagger UI](https://api.dev.helpisa.com/api/docs/)에서 볼 수 있고, 원본 YAML은 `GET /api/openapi.yaml`에서 받을 수 있습니다. 문서에 정의된 API 중 아직 구현되지 않은 경로가 있습니다.
 
 ```text
 src/
@@ -112,7 +112,7 @@ tests/              Vitest + supertest 테스트
 - `GET /api/ready`: DB에 `SELECT 1`을 실행합니다. DB 오류 시 503을 반환합니다. 배포 직후 확인용입니다.
 - `GET /api/docs/`: Swagger UI에서 OpenAPI 초안을 보여줍니다.
 - 로그는 stdout에 JSON으로 한 줄씩 남깁니다. 요청마다 `Request-ID` 응답 헤더를 발급하고, 요청 로그의 `req.id`에 같은 값을 남깁니다. 요청 로그에는 메서드, 쿼리를 뺀 경로, 상태 코드, 응답 시간, 로그인한 사용자 ID만 남기고 5xx는 원인 오류를 함께 남깁니다. 성공한 `/api/ready` 요청은 남기지 않습니다.
-- `GET /api/openapi.yaml`: OpenAPI 초안 파일을 제공합니다. 실행 시 프로젝트 루트의 `docs/api/openapi.ko.yaml` 파일이 필요합니다.
+- `GET /api/openapi.yaml`: OpenAPI 초안 파일을 제공합니다. 실행 시 프로젝트 루트의 `docs/api/openapi.yaml` 파일이 필요합니다.
 - DB 연결은 드라이버 기본 설정을 사용합니다. 연결 및 쿼리 대기 시간에 별도 제한을 설정하지 않습니다 (`src/lib/prisma.ts`).
 - `SIGINT` / `SIGTERM`: 새 연결 수락 중단 → 진행 중인 HTTP 요청 완료 → Prisma 연결 해제 순으로 종료합니다. 10초를 넘기면 실패 상태로 종료합니다. PM2/Nginx의 종료 유예 시간도 이에 맞춰 설정합니다.
 - 요청 제한(`src/middlewares/rate-limit.ts`)은 `TRUST_PROXY`로 찾은 클라이언트 IP별로 셉니다. 횟수는 프로세스 메모리에 있어 재시작하면 초기화되고, PM2를 여러 인스턴스로 띄우면 인스턴스마다 따로 셉니다. `RATE_LIMIT_DISABLED=true`로 끌 수 있습니다.
