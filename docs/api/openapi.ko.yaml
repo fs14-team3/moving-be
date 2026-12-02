@@ -985,6 +985,8 @@ paths:
         지역에 관계없이 받은 요청을 반려합니다(§8.3).
         반려 사유는 선택 입력이며, 생략하거나 빈 문자열로 전달하면 사유 없이 반려합니다.
         이미 반려한 요청은 최초 반려 기록과 사유를 유지합니다.
+        지정 견적을 처음 반려하면 고객에게 `DESIGNATED_REQUEST_REJECTED` 알림이 생성됩니다.
+        `payload`에는 `moverNickname`과 `moveType`이 담기며, 일반 반려와 재반려에는 생성되지 않습니다.
         확정되거나 이사일이 지난 요청은 `REQUEST_NOT_PENDING`, 이미 견적을 보낸 요청은 `MOVER_ALREADY_RESPONDED`로 거절합니다.
       requestBody:
         required: false
@@ -2198,6 +2200,7 @@ components:
           QUOTE_CONFIRMED,
           MOVE_DAY,
           DAMAGE_REPORTED,
+          DESIGNATED_REQUEST_REJECTED,
         ]
     MoverSort:
       type: string

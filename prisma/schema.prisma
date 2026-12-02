@@ -102,6 +102,7 @@ enum NotificationType {
   QUOTE_CONFIRMED
   MOVE_DAY
   DAMAGE_REPORTED
+  DESIGNATED_REQUEST_REJECTED
 
   @@map("notification_type")
 }

@@ -4,6 +4,7 @@ import {
   moveRequestDetailsSelect,
   toRequestForMover,
 } from './move-request.service'
+import { createNotification } from './notification-creation.service'
 
 function assertMover(viewer: Express.User | undefined): string {
   if (!viewer) {
@@ -37,7 +38,7 @@ export async function rejectMoveRequest(
 
   const mover = await prisma.moverProfile.findUnique({
     where: { userId: moverId },
-    select: { userId: true },
+    select: { userId: true, nickname: true },
   })
 
   if (!mover) {
@@ -80,6 +81,17 @@ export async function rejectMoveRequest(
       throw new AppError('MOVER_ALREADY_RESPONDED')
     }
 
+    // 새로 반려할 알림만 보내기 위해 기존 기록 조회
+    const existingRejection = await tx.requestRejection.findUnique({
+      where: {
+        moveRequestId_moverId: {
+          moveRequestId: requestId,
+          moverId,
+        },
+      },
+      select: { moverId: true },
+    })
+
     // 중복 반려 시 기존 기록 유지
     const rejection = await tx.requestRejection.upsert({
       where: {
@@ -110,6 +122,21 @@ export async function rejectMoveRequest(
       },
       select: { moverId: true },
     })
+
+    if (!existingRejection && designation) {
+      await createNotification(
+        {
+          type: 'DESIGNATED_REQUEST_REJECTED',
+          userId: moveRequest.customerId,
+          moveRequestId: requestId,
+          payload: {
+            moverNickname: mover.nickname?.trim() || '기사님',
+            moveType: moveRequest.moveType,
+          },
+        },
+        tx,
+      )
+    }
 
     return {
       moveRequest: toRequestForMover(

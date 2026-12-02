@@ -108,6 +108,81 @@ describe('POST /api/move-requests/:requestId/rejections', () => {
     expect(res.body.moveRequest.isDesignated).toBe(true)
   })
 
+  it('지정 요청을 반려하면 고객에게 알림을 보낸다', async () => {
+    const request = await createMoveRequest()
+
+    await prisma.designatedRequest.create({
+      data: {
+        moveRequestId: request.id,
+        moverId,
+      },
+    })
+
+    const res = await rejectRequest(request.id, mover)
+
+    expect(res.status).toBe(201)
+
+    const notification = await prisma.notification.findMany({
+      where: {
+        moveRequestId: request.id,
+        type: 'DESIGNATED_REQUEST_REJECTED',
+      },
+    })
+
+    expect(notification).toEqual([
+      expect.objectContaining({
+        userId: customerId,
+        payload: expect.objectContaining({
+          moverNickname: '테스트 기사님',
+          moveType: 'HOME',
+        }),
+      }),
+    ])
+  })
+
+  it('지정하지 않은 요청을 반려하면 알림을 보내지 않는다', async () => {
+    const request = await createMoveRequest()
+
+    const res = await rejectRequest(request.id, mover)
+
+    expect(res.status).toBe(201)
+
+    const count = await prisma.notification.count({
+      where: {
+        moveRequestId: request.id,
+        type: 'DESIGNATED_REQUEST_REJECTED',
+      },
+    })
+
+    expect(count).toBe(0)
+  })
+
+  it('지정 요청을 다시 반려해도 알림은 하나다', async () => {
+    const request = await createMoveRequest()
+
+    await prisma.designatedRequest.create({
+      data: {
+        moveRequestId: request.id,
+        moverId,
+      },
+    })
+
+    const first = await rejectRequest(request.id, mover)
+    const second = await rejectRequest(request.id, mover)
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+
+    const count = await prisma.notification.count({
+      where: {
+        moveRequestId: request.id,
+        type: 'DESIGNATED_REQUEST_REJECTED',
+      },
+    })
+
+    expect(count).toBe(1)
+  })
+
   it('반려한 요청은 받은 요청 목록에서 제외된다', async () => {
     // 테스트용 이사 요청 생성
     const request = await createMoveRequest()

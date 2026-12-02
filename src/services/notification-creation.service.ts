@@ -46,6 +46,13 @@ const notificationPayloadSchemas = {
       itemName: requiredString,
     })
     .passthrough(),
+
+  DESIGNATED_REQUEST_REJECTED: z
+    .object({
+      moverNickname: requiredString,
+      moveType: requiredString,
+    })
+    .passthrough(),
 } satisfies Record<NotificationType, z.ZodType>
 
 type BaseNotificationInput = {
@@ -54,7 +61,7 @@ type BaseNotificationInput = {
 }
 
 type RequestNotificationInput = BaseNotificationInput & {
-  type: 'NEW_DESIGNATED_REQUEST' | 'MOVE_DAY'
+  type: 'NEW_DESIGNATED_REQUEST' | 'MOVE_DAY' | 'DESIGNATED_REQUEST_REJECTED'
   moveRequestId: string
   quoteId?: string | null
 }
