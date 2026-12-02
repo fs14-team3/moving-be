@@ -20,24 +20,33 @@ npm run dev              # http://localhost:4000/api/health
 
 ## 환경 변수
 
-| 이름                     | 예시                                                    | 설명                                                                                                                                                                              |
-| ------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                   | `4000`                                                  | API 서버 포트                                                                                                                                                                     |
-| `HOST`                   | `127.0.0.1`                                             | 바인딩 주소. 생략 시 모든 인터페이스, 운영(Nginx 뒤)은 `127.0.0.1`                                                                                                                |
-| `CLIENT_ORIGIN`          | `http://localhost:3000`                                 | CORS 허용 프론트 주소                                                                                                                                                             |
-| `DATABASE_URL`           | `postgresql://…@localhost:5432/moving`                  | PostgreSQL 연결 문자열                                                                                                                                                            |
-| `TEST_DATABASE_URL`      | `postgresql://…@localhost:5432/moving_test`             | `npm test` 전용 DB. 테스트가 모든 행을 지우므로 `DATABASE_URL`과 다른 DB를 사용합니다                                                                                             |
-| `NODE_ENV`               | `development`                                           | `development` / `production`                                                                                                                                                      |
-| `LOG_LEVEL`              | `info`                                                  | 로그 레벨 (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`). 생략하면 `info`                                                                                         |
-| `SENTRY_DSN`             | `https://…@o0.ingest.sentry.io/0`                       | Sentry 에러 수집 DSN. 생략하면 Sentry를 사용하지 않습니다 (로컬은 생략)                                                                                                           |
-| `TRUST_PROXY`            | `0`                                                     | 신뢰할 프록시 홉 수. 로컬 `0`, Nginx 뒤 `1`, Cloudflare·로드밸런서 + Nginx는 `2`                                                                                                  |
-| `RATE_LIMIT_DISABLED`    | `true`                                                  | `true`면 요청 제한을 끕니다. 생략하거나 다른 값이면 제한합니다                                                                                                                    |
-| `AWS_REGION`             | `ap-southeast-2`                                        | 이미지 업로드 S3 버킷의 리전. 아래 두 값과 함께 생략하면 업로드 API만 503을 반환합니다 (로컬은 생략 가능)                                                                         |
-| `S3_BUCKET`              | `moving-images`                                         | 이미지 업로드 S3 버킷 이름. 자격 증명은 로컬 `aws login`, EC2 인스턴스 역할에서 가져옵니다                                                                                        |
-| `IMAGE_BASE_URL`         | `https://images.production.moving-platform.cdn.example` | 이미지 주소 (끝 `/` 제외). moving-fe의 `IMAGE_BASE_URL`과 같은 값                                                                                                                 |
-| `CLOUDFRONT_KEY_PAIR_ID` | `K2ABCDEFGHIJKL`                                        | 작업 사진 서명 URL에 쓰는 CloudFront 공개 키 ID (`proof-photos/*` 동작이 신뢰하는 키 그룹의 키). 아래 값과 함께 없으면 작업 사진 확정과, 사진이 있는 목록 조회가 503을 반환합니다 |
-| `CLOUDFRONT_PRIVATE_KEY` | `"-----BEGIN PRIVATE KEY-----\n…"`                      | 위 공개 키의 PEM 개인 키. 큰따옴표로 감싸고 줄바꿈은 `\n`으로 적습니다                                                                                                            |
-| `GEMINI_API_KEY`         | `your-gemini-api-key`                                   | 리뷰 요약 생성에 사용하는 Google Gemini API 키                                                                                                                                    |
+| 이름                                 | 예시                                                    | 설명                                                                                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                               | `4000`                                                  | API 서버 포트                                                                                                                                                                     |
+| `HOST`                               | `127.0.0.1`                                             | 바인딩 주소. 생략 시 모든 인터페이스, 운영(Nginx 뒤)은 `127.0.0.1`                                                                                                                |
+| `CLIENT_ORIGIN`                      | `http://localhost:3000`                                 | CORS 허용 프론트 주소                                                                                                                                                             |
+| `DATABASE_URL`                       | `postgresql://…@localhost:5432/moving`                  | PostgreSQL 연결 문자열                                                                                                                                                            |
+| `TEST_DATABASE_URL`                  | `postgresql://…@localhost:5432/moving_test`             | `npm test` 전용 DB. 테스트가 모든 행을 지우므로 `DATABASE_URL`과 다른 DB를 사용합니다                                                                                             |
+| `NODE_ENV`                           | `development`                                           | `development` / `production`                                                                                                                                                      |
+| `LOG_LEVEL`                          | `info`                                                  | 로그 레벨 (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`). 생략하면 `info`                                                                                         |
+| `SENTRY_DSN`                         | `https://…@o0.ingest.sentry.io/0`                       | Sentry 에러 수집 DSN. 생략하면 Sentry를 사용하지 않습니다 (로컬은 생략)                                                                                                           |
+| `TRUST_PROXY`                        | `0`                                                     | 신뢰할 프록시 홉 수. 로컬 `0`, Nginx 뒤 `1`, Cloudflare·로드밸런서 + Nginx는 `2`                                                                                                  |
+| `RATE_LIMIT_DISABLED`                | `true`                                                  | `true`면 요청 제한을 끕니다. 생략하거나 다른 값이면 제한합니다                                                                                                                    |
+| `AWS_REGION`                         | `ap-southeast-2`                                        | 이미지 업로드 S3 버킷의 리전. 아래 두 값과 함께 생략하면 업로드 API만 503을 반환합니다 (로컬은 생략 가능)                                                                         |
+| `S3_BUCKET`                          | `moving-images`                                         | 이미지 업로드 S3 버킷 이름. 자격 증명은 로컬 `aws login`, EC2 인스턴스 역할에서 가져옵니다                                                                                        |
+| `IMAGE_BASE_URL`                     | `https://images.production.moving-platform.cdn.example` | 이미지 주소 (끝 `/` 제외). moving-fe의 `IMAGE_BASE_URL`과 같은 값                                                                                                                 |
+| `CLOUDFRONT_KEY_PAIR_ID`             | `K2ABCDEFGHIJKL`                                        | 작업 사진 서명 URL에 쓰는 CloudFront 공개 키 ID (`proof-photos/*` 동작이 신뢰하는 키 그룹의 키). 아래 값과 함께 없으면 작업 사진 확정과, 사진이 있는 목록 조회가 503을 반환합니다 |
+| `CLOUDFRONT_PRIVATE_KEY`             | `"-----BEGIN PRIVATE KEY-----\n…"`                      | 위 공개 키의 PEM 개인 키. 큰따옴표로 감싸고 줄바꿈은 `\n`으로 적습니다                                                                                                            |
+| `GEMINI_API_KEY`                     | `your-gemini-api-key`                                   | 리뷰 요약 생성에 사용하는 Google Gemini API 키                                                                                                                                    |
+| `GEMINI_KEYWORD_API_KEY`             | `your-gemini-api-key`                                   | 리뷰 키워드 추출에 사용하는 Google Gemini API 키                                                                                                                                  |
+| `HOLIDAY_API_KEY`                    | `발급받은_일반_인증키`                                  | 공공데이터포털 특일 정보(공휴일) API 키. 없으면 정적 공휴일 목록을 사용합니다                                                                                                     |
+| `SESSION_SECRET`                     | 32자 이상 임의 문자열                                   | 세션 쿠키 서명 키                                                                                                                                                                 |
+| `SOCIAL_OAUTH_STATE_SECRET`          | 32자 이상 임의 문자열                                   | 소셜 로그인 `state` 서명 키                                                                                                                                                       |
+| `FRONTEND_URL`                       | `http://localhost:3000`                                 | 소셜 로그인 후 돌아갈 프론트 주소                                                                                                                                                 |
+| `SOCIAL_LOGIN_REDIRECT_PATH`         | `/`                                                     | 소셜 로그인 후 이동할 프론트 경로. 생략하면 `/`                                                                                                                                   |
+| `{KAKAO,NAVER,GOOGLE}_CLIENT_ID`     | `발급받은_Client_ID`                                    | 소셜 로그인 앱 ID. `KAKAO_CLIENT_ID`는 주소 좌표 변환(카카오 로컬 API)에도 사용합니다                                                                                             |
+| `{KAKAO,NAVER,GOOGLE}_CLIENT_SECRET` | `발급받은_Client_Secret`                                | 소셜 로그인 앱 시크릿                                                                                                                                                             |
+| `{KAKAO,NAVER,GOOGLE}_CALLBACK_URL`  | `http://localhost:4000/api/auth/kakao/callback`         | 소셜 로그인 콜백 주소                                                                                                                                                             |
 
 새 환경 변수를 추가하면 `.env.example`과 이 표를 같은 PR에서 수정합니다.
 
@@ -45,11 +54,10 @@ npm run dev              # http://localhost:4000/api/health
 `proof-photos/*`에 서명 URL을 요구하고 해당 S3 객체의 직접 조회를 차단합니다.
 
 `CLIENT_ORIGIN`은 쉼표로 여러 origin을 지정할 수 있습니다. 경로나 끝의 `/`는 넣지 않습니다.
-운영 환경에서는 이 값을 명시합니다. `DATABASE_URL`은 DB 연결에 필요하며,
-빌드(`prisma generate`)에는 필요하지 않습니다.
 
-`src/config/env.ts`는 `.env`를 읽고 기본값과 숫자·목록 변환만 적용합니다.
-값의 유효성은 검사하지 않으므로 `.env.example`을 기준으로 직접 설정합니다.
+`src/config/env.ts`가 시작할 때 모든 환경 변수를 검사하고, 잘못된 값이 있으면 변수 이름과 이유를 출력한 뒤 종료합니다.
+`NODE_ENV=production`에서는 `DATABASE_URL`, `CLIENT_ORIGIN`, `FRONTEND_URL`, `SOCIAL_OAUTH_STATE_SECRET`과 소셜 로그인 변수 9개가 필수입니다.
+`prisma generate`도 이 파일을 읽으므로 운영 환경의 빌드도 필수 값이 없으면 실패합니다.
 
 ## 명령어
 
@@ -120,6 +128,9 @@ tests/              Vitest + supertest 테스트
 
 - 머지 후 CI가 통과하면 자동으로 배포됩니다. 진행 상황은 Actions 탭의 `Deploy`에서 확인합니다.
 - 스키마를 바꾸면 `npm run prisma:migrate`로 만든 마이그레이션 파일을 같은 PR에 커밋합니다. CI가 검사합니다.
+- 서버의 환경 변수는 Parameter Store `/moving/<dev|prod>/`에 있습니다. `scripts/deploy.sh`가 배포할 때마다 이 값으로 릴리스의 `.env`를 만듭니다. 파라미터 이름은 환경 변수 이름과 같고, 비밀 값은 `SecureString`, 나머지는 `String`으로 저장합니다.
+- 값을 바꾸려면 `aws ssm put-parameter --name /moving/dev/<이름> --type SecureString --value file://<값 파일> --overwrite`로 저장한 뒤 Actions의 `Deploy`를 다시 실행합니다. 값에 작은따옴표(`'`)는 쓸 수 없고, `CLOUDFRONT_PRIVATE_KEY`는 실제 줄바꿈으로 저장합니다.
+- 환경 변수를 추가하는 PR은 머지 전에 dev와 prod 파라미터를 만듭니다. 운영 필수 값이 없으면 빌드 단계에서 배포가 멈추고 기존 릴리스가 유지됩니다.
 
 ## 협업 규칙
 

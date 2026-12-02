@@ -9,14 +9,6 @@ ENV=$1
 RELEASE=$2
 BASE=/srv/moving/$ENV
 NAME=moving-be-$ENV
-CONFIG=/srv/moving/config/$ENV.env
-PORT=$(sed -n 's/^PORT=//p' "$CONFIG" | tr -d "\"'\r")
-case $PORT in
-  '' | *[!0-9]*)
-    echo "PORT in $CONFIG must be a single number, got '$PORT'" >&2
-    exit 1
-    ;;
-esac
 
 # fd 9 is the gate's per-environment lock, inherited through exec; keep it open.
 exec 8>"$HOME/deploy.lock"
@@ -25,8 +17,21 @@ if ! flock -n 8; then
   flock 8
 fi
 
+if [[ "$RELEASE" -ef "$BASE/current" ]]; then
+  echo "Cannot deploy into the live release. Install the updated moving-deploy-run." >&2
+  exit 1
+fi
+
 cd "$RELEASE"
-ln -sfn "$CONFIG" .env
+
+echo "== Config"
+(
+  umask 077
+  aws ssm get-parameters-by-path --region ap-southeast-2 --path "/moving/$ENV" \
+    --with-decryption --output json | node scripts/render-env.mjs >.env.next
+)
+PORT=$(node scripts/check-deploy-env.mjs .env.next "$ENV")
+mv -f .env.next .env
 
 echo "== Install"
 CI=true npm ci --no-audit --no-fund --loglevel=error
@@ -51,8 +56,9 @@ switch_to() {
 }
 
 ready() {
+  local port=$1
   for _ in $(seq 1 15); do
-    curl -fsS --connect-timeout 2 --max-time 5 "http://127.0.0.1:$PORT/api/ready" >/dev/null 2>&1 && return 0
+    curl -fsS --connect-timeout 2 --max-time 5 "http://127.0.0.1:$port/api/ready" >/dev/null 2>&1 && return 0
     sleep 2
   done
   return 1
@@ -61,12 +67,14 @@ ready() {
 PREVIOUS=$(readlink "$BASE/current" || true)
 
 echo "== Release"
-if ! switch_to "$RELEASE" || ! ready; then
+if ! switch_to "$RELEASE" || ! ready "$PORT"; then
   echo "$NAME failed to start or become ready" >&2
   pm2 logs "$NAME" --lines 40 --nostream || true
   if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$RELEASE" ]; then
     echo "Rolling back to $PREVIOUS" >&2
-    if switch_to "$PREVIOUS" && ready; then
+    if switch_to "$PREVIOUS" &&
+      previous_port=$(node scripts/check-deploy-env.mjs "$PREVIOUS/.env") &&
+      ready "$previous_port"; then
       echo "$NAME is ready again on $PREVIOUS" >&2
     else
       echo "$NAME is not ready after rolling back either" >&2
