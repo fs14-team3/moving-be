@@ -12,6 +12,10 @@ info:
 
     `GET`·`HEAD`·`OPTIONS`가 아닌 요청에 `Origin` 헤더가 있으면 허용된 프론트 주소나 API 자신의 주소여야 하며, 아니면 `403 FORBIDDEN`을 반환합니다.
 
+    같은 IP에서 1분에 300번 넘게 요청하면 `429 RATE_LIMITED`를 반환합니다. 로그인(`POST /auth/login`)과 회원가입(`POST /auth/signup`)은 이와 별도로, 같은 IP에서 15분 동안 두 API의 실패한 요청을 합쳐 20번을 넘으면 `429 RATE_LIMITED`를 반환합니다. 잘못된 JSON 본문도 실패 횟수에 포함하며, 성공한 요청은 제외합니다. 상태 확인 API(`/health`, `/ready`)는 제한하지 않습니다.
+
+    429 응답의 `Retry-After` 헤더는 다시 요청할 수 있을 때까지 남은 초입니다. 허용된 프론트 주소에서는 CORS로 노출되어 JS에서 읽을 수 있습니다.
+
 servers:
   - { url: '/api' }
 tags:

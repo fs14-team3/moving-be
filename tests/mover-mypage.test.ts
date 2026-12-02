@@ -1,4 +1,12 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import type { Prisma } from '../src/generated/prisma/client'
 import { prisma } from '../src/lib/prisma'
 import {
@@ -58,6 +66,8 @@ async function createMoveRequest(
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-02T03:00:00Z'))
   await resetDatabase()
   await createCustomer(customerId)
 
@@ -69,6 +79,10 @@ beforeEach(async () => {
   await createMover(moverId, profile)
   await createMover(otherMoverId, { nickname: '한결 이사' })
   await createMover(noProfileMoverId)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 afterAll(async () => {
