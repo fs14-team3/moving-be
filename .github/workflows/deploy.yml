@@ -1,0 +1,104 @@
+name: Deploy
+
+# Deploys after CI passes on a push: develop → dev, main → prod.
+# The AWS key can only send the SSM document `moving-deploy-<dev|prod>` to that server,
+# which accepts commits already on that branch and then runs scripts/deploy.sh.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to redeploy
+        type: choice
+        options: [develop, main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.workflow_run.head_branch || inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ (github.event.workflow_run.head_branch || inputs.branch) == 'main' && 'production' || 'development' }}
+      url: ${{ vars.API_URL }}
+    steps:
+      - name: Resolve commit
+        id: target
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || inputs.branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)
+          sha=${RUN_SHA:-$tip}
+          if [ "$sha" != "$tip" ]; then
+            echo "::notice::Skipping $sha because $BRANCH is now at $tip, which deploys after its own CI run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          env=dev
+          if [ "$BRANCH" = main ]; then env=prod; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "env=$env" >> "$GITHUB_OUTPUT"
+          echo "Deploying $BRANCH ($sha) to $env"
+
+      - name: Require successful CI for manual deployment
+        if: github.event_name == 'workflow_dispatch' && steps.target.outputs.skip != 'true'
+        env:
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ steps.target.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f head_sha="$SHA" -f event=push -f per_page=1 \
+            --jq '.workflow_runs[0] | if .status == "completed" then .conclusion else .status end // "missing"')
+          if [ "$result" != success ]; then
+            echo "::error::Cannot deploy $BRANCH ($SHA): latest push CI result is $result. Wait for CI to succeed, then retry deployment."
+            exit 1
+          fi
+
+      - name: Deploy
+        if: steps.target.outputs.skip != 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ap-southeast-2
+          INSTANCE_ID: ${{ vars.DEPLOY_INSTANCE_ID }}
+          TARGET_ENV: ${{ steps.target.outputs.env }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name "moving-deploy-$TARGET_ENV" --parameters "sha=$SHA" \
+            --comment "deploy $SHA" --query Command.CommandId --output text)
+          echo "SSM command $id"
+          status=Pending
+          while [[ $status =~ ^(Pending|InProgress|Delayed)$ ]]; do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query Status --output text)
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query StandardOutputContent --output text
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query StandardErrorContent --output text >&2
+          if [ "$status" != Success ]; then
+            echo "::error::Deploy to $TARGET_ENV ended with SSM status $status."
+            exit 1
+          fi
+
+      - name: Check readiness
+        if: steps.target.outputs.skip != 'true'
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: curl -fsS --connect-timeout 5 --max-time 10 --retry 5 --retry-delay 3 --retry-all-errors "$API_URL/api/ready"

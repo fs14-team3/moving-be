@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../generated/prisma/client'
-import { env } from '../config/env'
+import { dbPool } from './db-pool'
 
-const adapter = new PrismaPg({ connectionString: env.DATABASE_URL })
+const adapter = new PrismaPg(dbPool, { disposeExternalPool: true })
 
 export const prisma = new PrismaClient({ adapter })
