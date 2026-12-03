@@ -35,7 +35,7 @@ apiRouter.use(
 apiRouter.get('/openapi.yaml', (_req, res) => {
   res
     .type('application/yaml')
-    .sendFile(resolve(__dirname, '../../docs/api/openapi.ko.yaml'))
+    .sendFile(resolve(__dirname, '../../docs/api/openapi.yaml'))
 })
 
 apiRouter.get('/health', (_req, res) => {

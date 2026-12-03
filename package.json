@@ -12,7 +12,7 @@
     "start": "node dist/server.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:api": "redocly lint docs/api/openapi.ko.yaml",
+    "lint:api": "redocly lint docs/api/openapi.yaml",
     "typecheck": "tsc --noEmit",
     "knip": "knip",
     "format": "prettier . --write",

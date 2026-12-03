@@ -2,9 +2,9 @@
 openapi: 3.0.3
 info:
   title: 무빙 (Moving) API
-  version: 0.1.0
+  version: 1.0.0
   description: |
-    이사 소비자(CUSTOMER)와 이사 전문가(MOVER, 기사님) 매칭 서비스의 초기 API 초안.
+    이사 소비자(CUSTOMER)와 이사 전문가(MOVER, 기사님)를 연결하는 무빙 서비스의 API입니다.
 
     모든 응답은 요청마다 새로 발급한 `Request-ID` 헤더를 포함합니다. 서버 로그의 `req.id`와 같은 값이며, 허용된 프론트 주소에서는 CORS로 노출되어 JS에서 읽을 수 있습니다.
 
@@ -2218,7 +2218,7 @@ components:
       enum: [MOVE_DATE_ASC, CREATED_DESC]
     ErrorCode:
       type: string
-      description: 주요 오류 코드 초안. 세부 오류 분류와 메시지는 구현 시 결정합니다.
+      description: 오류 응답의 코드. 각 API가 반환하는 코드는 해당 응답의 설명에 있습니다.
       enum:
         - VALIDATION_ERROR
         - UNAUTHORIZED
